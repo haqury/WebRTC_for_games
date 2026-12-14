@@ -1,0 +1,7 @@
+RewriteEngine On
+
+RewriteRule ^data/ - [F,L]
+RewriteRule ^src/ - [F,L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]

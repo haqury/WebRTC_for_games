@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+/data/
+php/data/*
+!php/data/.gitkeep
+!php/data/.htaccess
+*.log
+.DS_Store
+Thumbs.db
