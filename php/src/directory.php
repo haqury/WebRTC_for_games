@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const ROOM_TTL_MS = 20000;
-const PROCESS_ROOM_LIMIT = 320;
+const PROCESS_ROOM_LIMIT = 640;
 const MAX_LISTING_BYTES = 16384;
 const MAX_PAYLOAD_DEPTH = 4;
 const BODY_LIMIT = 20480;
@@ -16,22 +16,64 @@ function extra_origins(string $name): array
     return array_values(array_filter(array_map('trim', explode(',', $raw)), static fn(string $item): bool => $item !== ''));
 }
 
+function ru_origin_host_suffixes(): array
+{
+    return [
+        'yandex.ru',
+        'yandex.com',
+        'yandex.by',
+        'yandex.kz',
+        'yandex.uz',
+        'ya.ru',
+        'games.s3.yandex.net',
+        'cdn.games.yandex.net',
+        'vk.com',
+        'vk.ru',
+        'vk-apps.com',
+    ];
+}
+
 function catalog(): array
 {
     return [
         'alchemist-boom-boom' => [
             'appId' => 'alchemist-boom-boom',
             'origins' => array_merge(['https://alchemist-boom-boom.onrender.com'], extra_origins('WEBRTC_ORIGINS_ALCHEMIST')),
+            'originHostSuffixes' => [],
+            'roomLimit' => 64,
+            'relayEnabled' => true,
+        ],
+        'alchemist-boom-boom-ru' => [
+            'appId' => 'alchemist-boom-boom-ru',
+            'origins' => extra_origins('WEBRTC_ORIGINS_ALCHEMIST_RU'),
+            'originHostSuffixes' => ru_origin_host_suffixes(),
             'roomLimit' => 64,
             'relayEnabled' => true,
         ],
         'magic-something-other' => [
             'appId' => 'magic-something-other',
             'origins' => extra_origins('WEBRTC_ORIGINS_MAGIC'),
+            'originHostSuffixes' => [],
+            'roomLimit' => 200,
+            'relayEnabled' => true,
+        ],
+        'magic-something-other-ru' => [
+            'appId' => 'magic-something-other-ru',
+            'origins' => extra_origins('WEBRTC_ORIGINS_MAGIC_RU'),
+            'originHostSuffixes' => ru_origin_host_suffixes(),
             'roomLimit' => 200,
             'relayEnabled' => true,
         ],
     ];
+}
+
+function host_matches_suffix(string $host, string $suffix): bool
+{
+    $clean = strtolower(ltrim($suffix, '.'));
+    if ($clean === '') {
+        return false;
+    }
+    return $host === $clean || str_ends_with($host, '.' . $clean);
 }
 
 function origin_allowed(array $app, string $origin): bool
@@ -48,7 +90,22 @@ function origin_allowed(array $app, string $origin): bool
     }
     $host = strtolower((string) $parts['host']);
     $scheme = strtolower((string) $parts['scheme']);
-    return ($host === 'localhost' || $host === '127.0.0.1') && ($scheme === 'http' || $scheme === 'https');
+    if (($host === 'localhost' || $host === '127.0.0.1') && ($scheme === 'http' || $scheme === 'https')) {
+        return true;
+    }
+    if ($scheme !== 'https') {
+        return false;
+    }
+    $suffixes = $app['originHostSuffixes'] ?? [];
+    if (!is_array($suffixes)) {
+        return false;
+    }
+    foreach ($suffixes as $suffix) {
+        if (is_string($suffix) && host_matches_suffix($host, $suffix)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function find_app(string $appId): ?array

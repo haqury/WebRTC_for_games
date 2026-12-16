@@ -13,7 +13,7 @@ npm run dev
 
 На обычном хостинге Beget список комнат доступен по HTTPS:
 
-- `GET /rooms?appId=alchemist-boom-boom` — список комнат своей игры, `hostUserId` и `connect`
+- `GET /rooms?appId=alchemist-boom-boom` — список комнат своего пула, `hostUserId` и `connect`. Российские сборки используют `alchemist-boom-boom-ru` и `magic-something-other-ru`
 - `POST /host` — опубликовать комнату или повторить heartbeat; в ответе приходит `hostToken`
 - `POST /unhost` — снять комнату, нужны `appId`, `roomId` и `hostToken`
 - `GET /relay-status?appId=...` — доступна ли ретрансляция
@@ -26,11 +26,15 @@ WebSocket `/ws-webrtc` нужен для локальной проверки и 
 Дополнительные разрешённые источники задаются списками через запятую:
 
 - `WEBRTC_ORIGINS_ALCHEMIST`
+- `WEBRTC_ORIGINS_ALCHEMIST_RU`
 - `WEBRTC_ORIGINS_MAGIC`
+- `WEBRTC_ORIGINS_MAGIC_RU`
 
 Локальные источники `http://localhost` и `http://127.0.0.1` разрешены для разработки.
 
-Для теста Alchemist Boom Boom разрешён источник `https://alchemist-boom-boom.onrender.com`.
+Для теста Alchemist Boom Boom разрешён источник `https://alchemist-boom-boom.onrender.com`. Российские пулы принимают HTTPS-страницы Яндекса и VK.
+
+Игроки РФ и зарубежья видят разные списки. Зарубежная сборка передаёт `alchemist-boom-boom` или `magic-something-other`. Сборка VK или Яндекс Игр передаёт тот же идентификатор с суффиксом `-ru`.
 
 Ретрансляция через VPS сейчас выключена. Включить её можно так: `WEBRTC_RELAY_ENABLED=true`.
 

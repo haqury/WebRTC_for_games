@@ -9,8 +9,11 @@ import { silentLogger } from '../src/log.js';
 import { startDirectory, type DirectoryHandle } from '../src/server.js';
 
 const ALCHEMIST = 'alchemist-boom-boom';
+const ALCHEMIST_RU = 'alchemist-boom-boom-ru';
 const MAGIC = 'magic-something-other';
+const MAGIC_RU = 'magic-something-other-ru';
 const ORIGIN = 'http://localhost:5173';
+const YANDEX_ORIGIN = 'https://app-1.games.s3.yandex.net';
 
 const running: DirectoryHandle[] = [];
 const sockets: WebSocket[] = [];
@@ -27,6 +30,7 @@ function catalog(overrides: Partial<AppRecord> = {}, magic: Partial<AppRecord> =
     {
       appId: ALCHEMIST,
       origins: [],
+      originHostSuffixes: [],
       allowLocalOrigins: true,
       roomLimit: 64,
       guestLimit: 8,
@@ -37,6 +41,7 @@ function catalog(overrides: Partial<AppRecord> = {}, magic: Partial<AppRecord> =
     {
       appId: MAGIC,
       origins: [],
+      originHostSuffixes: [],
       allowLocalOrigins: true,
       roomLimit: 200,
       guestLimit: 3,
@@ -385,6 +390,36 @@ test('render origin of alchemist is accepted', async () => {
   const status = await waitFor(socket, (msg) => msg.t === 'relayStatus');
   assert.equal(status.appId, ALCHEMIST);
   await assert.rejects(() => open(handle.port, MAGIC, 'https://alchemist-boom-boom.onrender.com'));
+  await assert.rejects(() => open(handle.port, ALCHEMIST_RU, 'https://alchemist-boom-boom.onrender.com'));
+});
+
+test('region pools keep the same roomId apart', async () => {
+  const handle = await boot({ catalog: defaultCatalog() });
+  const overseas = await request(handle.port, '/host', {
+    method: 'POST',
+    body: hostMsg(ALCHEMIST, 'same-room', 'World'),
+  });
+  const russian = await request(handle.port, '/host', {
+    method: 'POST',
+    origin: YANDEX_ORIGIN,
+    body: hostMsg(ALCHEMIST_RU, 'same-room', 'Ru'),
+  });
+  assert.equal(overseas.status, 200);
+  assert.equal(russian.status, 200);
+
+  const worldList = await request(handle.port, `/rooms?appId=${ALCHEMIST}`);
+  const ruList = await request(handle.port, `/rooms?appId=${ALCHEMIST_RU}`, { origin: YANDEX_ORIGIN });
+  const worldRooms = worldList.body.rooms as Array<Record<string, unknown>>;
+  const ruRooms = ruList.body.rooms as Array<Record<string, unknown>>;
+  assert.deepEqual(worldRooms.map((room) => room.name), ['World']);
+  assert.deepEqual(ruRooms.map((room) => room.name), ['Ru']);
+
+  const crossed = await request(handle.port, `/rooms?appId=${ALCHEMIST}`, { origin: YANDEX_ORIGIN });
+  assert.equal(crossed.status, 403);
+
+  const magicRu = await request(handle.port, `/rooms?appId=${MAGIC_RU}`, { origin: YANDEX_ORIGIN });
+  assert.equal(magicRu.status, 200);
+  assert.deepEqual(magicRu.body.rooms, []);
 });
 
 async function request(

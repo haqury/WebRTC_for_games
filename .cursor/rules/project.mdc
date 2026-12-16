@@ -9,9 +9,9 @@ alwaysApply: true
 
 Сервис обслуживает несколько игр одним процессом:
 
-- Alchemist Boom Boom, `appId` `alchemist-boom-boom`
-- MagicSomethingOther, `appId` `magic-something-other`
-- следующие игры добавляются записью в каталог приложений
+- Alchemist Boom Boom, зарубежный пул `alchemist-boom-boom` и российский пул `alchemist-boom-boom-ru`
+- MagicSomethingOther, зарубежный пул `magic-something-other` и российский пул `magic-something-other-ru`
+- следующие игры и пулы добавляются записью в каталог приложений
 
 Первая версия — этот сервис: список, изоляция по `appId`, пинг и ретрансляция на одном процессе с WebSocket. Клиенты игр подключаются отдельно, в своих репозиториях.
 

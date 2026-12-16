@@ -7,7 +7,7 @@ export const IDLE_MS = 20000;
 export const SWEEP_MS = 1000;
 export const PING_TTL_MS = 1500;
 
-export const PROCESS_ROOM_LIMIT = 320;
+export const PROCESS_ROOM_LIMIT = 640;
 export const PROCESS_CONNECTION_LIMIT = 1024;
 export const MAX_FRAME_BYTES = 3 * 1024 * 1024;
 export const MAX_LISTING_BYTES = 16 * 1024;
