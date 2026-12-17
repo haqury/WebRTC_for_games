@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import type { AppRecord } from './catalog.js';
 import { roomKey } from './ids.js';
 import type { RoomView } from './rooms.js';
-import type { RoomListing } from './validate.js';
+import { roomHasPassword, type RoomListing } from './validate.js';
 
 interface StoredRoom {
   appId: string;
@@ -27,8 +27,11 @@ export class FileRoomStore {
     mkdirSync(this.dir, { recursive: true });
   }
 
-  public list(appId: string): RoomView[] {
-    return this.withLock((rooms) => rooms.filter((room) => room.appId === appId).map(toStoredView));
+  public list(appId: string, hasPassword?: boolean): RoomView[] {
+    return this.withLock((rooms) => rooms
+      .filter((room) => room.appId === appId)
+      .map(toStoredView)
+      .filter((room) => hasPassword === undefined || room.hasPassword === hasPassword));
   }
 
   public publish(
@@ -123,5 +126,6 @@ function toStoredView(room: StoredRoom): RoomView {
     rules: listing.rules,
     payload: listing.payload,
     connect: listing.connect,
+    hasPassword: listing.hasPassword === true || roomHasPassword({ payload: listing.payload }),
   };
 }

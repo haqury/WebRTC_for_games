@@ -29,7 +29,7 @@ alwaysApply: true
 
 ## Запись комнаты
 
-Хост публикует `appId`, `roomId`, `hostUserId`, `name`, `mapName`, `playerCount`, `botCount`, `maxPlayers`, `worldSeed`, `presetMapId`, `isCustomMap`, `rules` и полезную нагрузку своей игры.
+Хост публикует `appId`, `roomId`, `hostUserId`, `name`, `mapName`, `playerCount`, `botCount`, `maxPlayers`, `worldSeed`, `presetMapId`, `isCustomMap`, `rules`, `hasPassword` и полезную нагрузку своей игры. Сам пароль в список не входит: сервис его отбрасывает и в ответе не возвращает.
 
 Сервис добавляет время последнего heartbeat. Клиентские поля `pingMs` и `usesVps` сервис не выдаёт за состояние матча: пинг измеряет клиент, признак VPS клиент выставляет по доступности прямого пути.
 
@@ -39,7 +39,7 @@ alwaysApply: true
 
 Heartbeat хоста повторяет `host` каждые 2 секунды. Запись без обновления дольше 20 секунд удаляется. Выход хоста, `unhost` и обрыв его соединения удаляют запись сразу и закрывают комнату для её гостей.
 
-Список отдаёт только живые записи своего `appId`.
+Список отдаёт только живые записи своего `appId`. У каждой комнаты есть `hasPassword`. Запрос списка с `hasPassword: false` возвращает только комнаты без пароля.
 
 ## Пинг
 

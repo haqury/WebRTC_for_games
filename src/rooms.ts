@@ -37,6 +37,7 @@ export interface RoomView {
   rules: unknown;
   payload: Record<string, unknown>;
   connect: unknown;
+  hasPassword: boolean;
   [key: string]: unknown;
 }
 
@@ -65,10 +66,13 @@ export class RoomRegistry {
     return this.rooms.get(roomKey(appId, roomId));
   }
 
-  public views(appId: string): RoomView[] {
+  public views(appId: string, hasPassword?: boolean): RoomView[] {
     const list: RoomView[] = [];
     for (const room of this.rooms.values()) {
-      if (room.appId === appId) list.push(toView(room));
+      if (room.appId !== appId) continue;
+      const view = toView(room);
+      if (hasPassword !== undefined && view.hasPassword !== hasPassword) continue;
+      list.push(view);
     }
     return list;
   }
@@ -158,5 +162,6 @@ export function toView(room: HostedRoom): RoomView {
     rules: listing.rules,
     payload: listing.payload,
     connect: listing.connect,
+    hasPassword: listing.hasPassword === true || listing.payload.hasPassword === true,
   };
 }

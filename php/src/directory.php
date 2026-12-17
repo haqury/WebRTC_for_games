@@ -239,6 +239,17 @@ function read_payload(object $listing): ?array
         'connect' => true,
         'payload' => true,
         'listing' => true,
+        'hasPassword' => true,
+        'password' => true,
+        'passwordHash' => true,
+        'passwordSalt' => true,
+        'hostToken' => true,
+    ];
+    $secrets = [
+        'password' => true,
+        'passwordHash' => true,
+        'passwordSalt' => true,
+        'hostToken' => true,
     ];
     $payload = [];
     if (isset($listing->payload)) {
@@ -247,14 +258,14 @@ function read_payload(object $listing): ?array
             return null;
         }
         foreach ($nested as $key => $value) {
-            if ($key === '__proto__' || $key === 'constructor' || $key === 'prototype') {
+            if ($key === '__proto__' || $key === 'constructor' || $key === 'prototype' || isset($secrets[$key])) {
                 continue;
             }
             $payload[$key] = $value;
         }
     }
     foreach (get_object_vars($listing) as $key => $value) {
-        if (isset($shared[$key]) || $key === '__proto__' || $key === 'constructor' || $key === 'prototype') {
+        if (isset($shared[$key]) || $key === '__proto__' || $key === 'constructor' || $key === 'prototype' || isset($secrets[$key])) {
             continue;
         }
         $payload[$key] = $value;
@@ -336,7 +347,45 @@ function read_listing(object $msg): ?array
         'rules' => read_rules($listing->rules ?? null),
         'payload' => $payload,
         'connect' => $connect,
+        'hasPassword' => read_has_password($msg, $listing, $payload),
     ];
+}
+
+function nonempty_secret(mixed $value): bool
+{
+    return is_string($value) && $value !== '';
+}
+
+function read_has_password(object $msg, object $listing, array $payload): bool
+{
+    if (($listing->hasPassword ?? null) === true || ($msg->hasPassword ?? null) === true || ($payload['hasPassword'] ?? null) === true) {
+        return true;
+    }
+    return nonempty_secret($listing->password ?? null) || nonempty_secret($msg->password ?? null);
+}
+
+function read_has_password_filter(mixed $value): array
+{
+    if ($value === null || $value === '') {
+        return ['ok' => true, 'value' => null];
+    }
+    if ($value === true || $value === 'true' || $value === '1' || $value === 1) {
+        return ['ok' => true, 'value' => true];
+    }
+    if ($value === false || $value === 'false' || $value === '0' || $value === 0) {
+        return ['ok' => true, 'value' => false];
+    }
+    return ['ok' => false, 'value' => null];
+}
+
+function room_has_password(array $room): bool
+{
+    $listing = $room['listing'] ?? [];
+    if (is_array($listing) && (($listing['hasPassword'] ?? false) === true)) {
+        return true;
+    }
+    $payload = is_array($listing) ? ($listing['payload'] ?? []) : [];
+    return is_array($payload) && (($payload['hasPassword'] ?? false) === true);
 }
 
 function room_view(array $room): array
@@ -358,6 +407,7 @@ function room_view(array $room): array
     $view['rules'] = $listing['rules'];
     $view['payload'] = $payload === [] ? new stdClass() : $payload;
     $view['connect'] = $listing['connect'];
+    $view['hasPassword'] = room_has_password($room);
     return $view;
 }
 
@@ -406,14 +456,19 @@ function with_store(callable $fn): mixed
     }
 }
 
-function list_rooms(string $appId): array
+function list_rooms(string $appId, ?bool $hasPassword = null): array
 {
-    return with_store(static function (array &$rooms) use ($appId): array {
+    return with_store(static function (array &$rooms) use ($appId, $hasPassword): array {
         $list = [];
         foreach ($rooms as $room) {
-            if (($room['appId'] ?? '') === $appId) {
-                $list[] = room_view($room);
+            if (($room['appId'] ?? '') !== $appId) {
+                continue;
             }
+            $view = room_view($room);
+            if ($hasPassword !== null && (($view['hasPassword'] ?? false) === true) !== $hasPassword) {
+                continue;
+            }
+            $list[] = $view;
         }
         return $list;
     });

@@ -3,7 +3,7 @@ import { findApp, originAllowed, type AppRecord } from './catalog.js';
 import { FileRoomStore } from './fileStore.js';
 import { isAppId, isRoomId } from './ids.js';
 import { MAX_LISTING_BYTES } from './config.js';
-import { readListing } from './validate.js';
+import { readHasPasswordFilter, readListing } from './validate.js';
 
 const BODY_LIMIT = MAX_LISTING_BYTES + 4096;
 
@@ -97,9 +97,14 @@ export async function handleDirectoryHttp(
       send(res, 200, { appId: app.appId, available, reason: available ? null : 'relayUnavailable' }, origin);
       return true;
     }
+    const hasPassword = readHasPasswordFilter(url.searchParams.get('hasPassword'));
+    if (hasPassword === null) {
+      send(res, 400, { error: 'invalid' }, origin);
+      return true;
+    }
     send(res, 200, {
       appId: app.appId,
-      rooms: store.list(app.appId),
+      rooms: store.list(app.appId, hasPassword),
       relayAvailable: available,
       pingAvailable: false,
     }, origin);

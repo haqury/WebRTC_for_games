@@ -13,8 +13,9 @@ npm run dev
 
 На обычном хостинге Beget список комнат доступен по HTTPS:
 
-- `GET /rooms?appId=alchemist-boom-boom` — список комнат своего пула, `hostUserId` и `connect`. Российские сборки используют `alchemist-boom-boom-ru` и `magic-something-other-ru`
-- `POST /host` — опубликовать комнату или повторить heartbeat; в ответе приходит `hostToken`
+- `GET /rooms?appId=alchemist-boom-boom` — список комнат своего пула, `hostUserId`, `connect` и `hasPassword`. Российские сборки используют `alchemist-boom-boom-ru` и `magic-something-other-ru`
+- `GET /rooms?appId=alchemist-boom-boom&hasPassword=false` — только комнаты без пароля
+- `POST /host` — опубликовать комнату или повторить heartbeat; в ответе приходит `hostToken`. Для закрытой комнаты передайте `hasPassword: true`. Пароль в этот запрос не кладите
 - `POST /unhost` — снять комнату, нужны `appId`, `roomId` и `hostToken`
 - `GET /relay-status?appId=...` — доступна ли ретрансляция
 - `POST /join` — сообщает, что режим VPS недоступен

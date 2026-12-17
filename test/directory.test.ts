@@ -422,6 +422,53 @@ test('region pools keep the same roomId apart', async () => {
   assert.deepEqual(magicRu.body.rooms, []);
 });
 
+test('password rooms stay marked and can be hidden from the open list', async () => {
+  const handle = await boot({ relayAvailable: false });
+  const openRoom = hostMsg(ALCHEMIST, 'open-room', 'Open');
+  const lockedRoom = hostMsg(ALCHEMIST, 'locked-room', 'Locked');
+  (lockedRoom.listing as Record<string, unknown>).hasPassword = true;
+  (lockedRoom.listing as Record<string, unknown>).password = 'secret-room';
+
+  const openCreated = await request(handle.port, '/host', { method: 'POST', body: openRoom });
+  const lockedCreated = await request(handle.port, '/host', { method: 'POST', body: lockedRoom });
+  assert.equal(openCreated.status, 200);
+  assert.equal(lockedCreated.status, 200);
+
+  const listed = await request(handle.port, `/rooms?appId=${ALCHEMIST}`);
+  const rooms = listed.body.rooms as Array<Record<string, unknown>>;
+  const openListed = rooms.find((room) => room.roomId === 'open-room');
+  const locked = rooms.find((room) => room.roomId === 'locked-room');
+  assert.equal(openListed?.hasPassword, false);
+  assert.equal(locked?.hasPassword, true);
+  assert.equal(locked?.password, undefined);
+  assert.equal((locked?.payload as Record<string, unknown> | undefined)?.password, undefined);
+
+  const openOnly = await request(handle.port, `/rooms?appId=${ALCHEMIST}&hasPassword=false`);
+  const openRooms = openOnly.body.rooms as Array<Record<string, unknown>>;
+  assert.deepEqual(openRooms.map((room) => room.roomId), ['open-room']);
+
+  const lockedOnly = await request(handle.port, `/rooms?appId=${ALCHEMIST}&hasPassword=true`);
+  const lockedRooms = lockedOnly.body.rooms as Array<Record<string, unknown>>;
+  assert.deepEqual(lockedRooms.map((room) => room.roomId), ['locked-room']);
+
+  const invalid = await request(handle.port, `/rooms?appId=${ALCHEMIST}&hasPassword=maybe`);
+  assert.equal(invalid.status, 400);
+
+  const wsHandle = await boot();
+  const wsHostOpen = await open(wsHandle.port, ALCHEMIST);
+  const wsHostLocked = await open(wsHandle.port, ALCHEMIST);
+  const reader = await open(wsHandle.port, ALCHEMIST);
+  await nextMessage(reader);
+  send(wsHostOpen, hostMsg(ALCHEMIST, 'open-room', 'Open'));
+  const lockedHost = hostMsg(ALCHEMIST, 'locked-room', 'Locked');
+  (lockedHost.listing as Record<string, unknown>).hasPassword = true;
+  send(wsHostLocked, lockedHost);
+  await waitFor(reader, (msg) => msg.t === 'rooms' && roomsOf(msg).length === 2);
+  send(reader, { t: 'list', appId: ALCHEMIST, hasPassword: false });
+  const wsOpen = await waitFor(reader, (msg) => msg.t === 'rooms' && roomsOf(msg).length === 1 && roomsOf(msg)[0]?.hasPassword === false);
+  assert.deepEqual(roomsOf(wsOpen).map((room) => room.roomId), ['open-room']);
+});
+
 async function request(
   port: number,
   path: string,

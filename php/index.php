@@ -36,9 +36,14 @@ if ($method === 'GET' && ($path === '/rooms' || $path === '/relay-status')) {
         send_json(200, ['appId' => $app['appId'], 'available' => false, 'reason' => 'relayUnavailable'], $origin);
         exit;
     }
+    $filter = read_has_password_filter($_GET['hasPassword'] ?? null);
+    if (($filter['ok'] ?? false) !== true) {
+        send_json(400, ['error' => 'invalid'], $origin);
+        exit;
+    }
     send_json(200, [
         'appId' => $app['appId'],
-        'rooms' => list_rooms($app['appId']),
+        'rooms' => list_rooms($app['appId'], $filter['value']),
         'relayAvailable' => false,
         'pingAvailable' => false,
     ], $origin);

@@ -21,7 +21,7 @@ import {
 import { isAppId, isGuestId, isNonce, isRoomId } from './ids.js';
 import { consoleLogger, type Logger } from './log.js';
 import { RoomRegistry, type DirectoryClient } from './rooms.js';
-import { readListing, readWire, wireTooLarge } from './validate.js';
+import { readHasPasswordFilter, readListing, readWire, wireTooLarge } from './validate.js';
 import { FileRoomStore } from './fileStore.js';
 import { handleDirectoryHttp } from './httpDirectory.js';
 
@@ -142,10 +142,10 @@ export function startDirectory(options: DirectoryOptions = {}): Promise<Director
 
   const relayOpen = (app: AppRecord): boolean => relayAvailable && app.relayEnabled;
 
-  const roomsMessage = (app: AppRecord): Record<string, unknown> => ({
+  const roomsMessage = (app: AppRecord, hasPassword?: boolean): Record<string, unknown> => ({
     t: 'rooms',
     appId: app.appId,
-    rooms: registry.views(app.appId),
+    rooms: registry.views(app.appId, hasPassword),
     relayAvailable: relayOpen(app),
   });
 
@@ -339,8 +339,14 @@ export function startDirectory(options: DirectoryOptions = {}): Promise<Director
       return;
     }
     if (msg.t === 'list') {
+      const hasPassword = readHasPasswordFilter(msg.hasPassword);
+      if (hasPassword === null) {
+        logger({ appId: app.appId, type: msg.t, reason: 'invalid' });
+        send(client, { t: 'error', appId: app.appId, code: 'invalid' });
+        return;
+      }
       notifyRelay(client, app);
-      send(client, roomsMessage(app));
+      send(client, roomsMessage(app, hasPassword));
     }
     else if (msg.t === 'host') handleHost(client, app, msg);
     else if (msg.t === 'unhost') {

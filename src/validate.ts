@@ -15,6 +15,7 @@ export interface RoomListing {
   rules: unknown;
   payload: Record<string, unknown>;
   connect: unknown;
+  hasPassword: boolean;
 }
 
 const SHARED = new Set([
@@ -36,7 +37,14 @@ const SHARED = new Set([
   'connect',
   'payload',
   'listing',
+  'hasPassword',
+  'password',
+  'passwordHash',
+  'passwordSalt',
+  'hostToken',
 ]);
+
+const SECRET_KEYS = new Set(['password', 'passwordHash', 'passwordSalt', 'hostToken']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -77,13 +85,13 @@ function readPayload(source: Record<string, unknown>): Record<string, unknown> |
   const payload: Record<string, unknown> = {};
   if (isRecord(source.payload)) {
     for (const [key, value] of Object.entries(source.payload)) {
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype' || SECRET_KEYS.has(key)) continue;
       payload[key] = value;
     }
   }
   for (const [key, value] of Object.entries(source)) {
     if (SHARED.has(key)) continue;
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype' || SECRET_KEYS.has(key)) continue;
     payload[key] = value;
   }
   if (depthOf(payload, 1) > MAX_PAYLOAD_DEPTH) return null;
@@ -154,7 +162,33 @@ export function readListing(msg: Record<string, unknown>): RoomListing | null {
     rules: readRules(listing.rules),
     payload,
     connect,
+    hasPassword: readHasPassword(msg, listing, payload),
   };
+}
+
+function nonemptySecret(value: unknown): boolean {
+  return typeof value === 'string' && value.length > 0;
+}
+
+function readHasPassword(
+  msg: Record<string, unknown>,
+  listing: Record<string, unknown>,
+  payload: Record<string, unknown>,
+): boolean {
+  if (listing.hasPassword === true || msg.hasPassword === true || payload.hasPassword === true) return true;
+  return nonemptySecret(listing.password) || nonemptySecret(msg.password);
+}
+
+export function readHasPasswordFilter(value: unknown): boolean | undefined | null {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (value === true || value === 'true' || value === '1') return true;
+  if (value === false || value === 'false' || value === '0') return false;
+  return null;
+}
+
+export function roomHasPassword(room: { hasPassword?: unknown; payload?: unknown }): boolean {
+  if (room.hasPassword === true) return true;
+  return isRecord(room.payload) && room.payload.hasPassword === true;
 }
 
 export interface WirePacket {
