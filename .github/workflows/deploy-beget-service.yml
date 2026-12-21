@@ -1,25 +1,23 @@
-name: Deploy Beget
+name: Deploy Beget Service
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:
-  deploy:
+  deploy-service:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Upload PHP service
+      - name: Upload directory service
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.BEGET_SFTP_HOST }}
           username: ${{ secrets.BEGET_SFTP_USER }}
           password: ${{ secrets.BEGET_SFTP_PASSWORD }}
           port: ${{ secrets.BEGET_SFTP_PORT || 22 }}
-          source: php/index.php,php/.htaccess,php/router.php,php/src,php/data/.htaccess,php/data/.gitkeep
+          source: php/index.php,php/.htaccess,php/router.php,php/games.php,php/src,php/data/.htaccess,php/data/.gitkeep,php/games/.htaccess,php/games/README.md
           target: ${{ secrets.BEGET_SFTP_PATH }}
           strip_components: 1
           overwrite: true
+          rm: false

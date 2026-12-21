@@ -47,7 +47,12 @@ WebSocket `/ws-webrtc` нужен для локальной проверки и 
 
 ## Выкладка на Beget через git
 
-После push в ветку `main` GitHub Actions загружает PHP-версию на хостинг по SFTP.
+Выкладка больше не идёт автоматически на каждый push. В GitHub Actions есть две кнопки:
+
+1. **Deploy Beget Service** — сервис списка комнат, `games.php`, маршруты
+2. **Deploy Beget Games** — папки из `php/games/`
+
+Как нажать: GitHub → Actions → выбрать workflow → Run workflow.
 
 В настройках репозитория GitHub нужны секреты:
 
@@ -59,11 +64,14 @@ WebSocket `/ws-webrtc` нужен для локальной проверки и 
 
 SSH-доступ на хостинге должен быть включён. Пароль хранится только в секретах GitHub и в локальном `.env`, который в git не попадает.
 
-Локально ту же выкладку можно запустить так:
+Локально:
 
 ```bash
 powershell -File scripts/deploy-beget.ps1
+powershell -File scripts/deploy-beget-games.ps1
 ```
+
+Сборки игр коммитятся в `php/games/<slug>/`, затем выкладываются кнопкой **Deploy Beget Games**.
 
 ## PHP на обычном хостинге Beget
 
@@ -73,9 +81,41 @@ powershell -File scripts/deploy-beget.ps1
 
 После загрузки проверка: `GET /health` возвращает `{"ok":true}`.
 
+## Каталог игр для публикации
+
+На том же сайте доступен каталог сборок:
+
+- `GET /games` — страница списка
+- `GET /games/<slug>/` — статика конкретной игры
+
+Список собирается из папок `php/games/<slug>/`, у которых есть `index.html`. В git кладётся готовая сборка, не исходники игры.
+
+Пример:
+
+```text
+php/games/alchemist-boom-boom/
+  index.html
+  game.json
+  cover.webp
+  assets/...
+```
+
+Кнопка **Deploy Beget Service** не затирает сборки игр. Их выкладывает только **Deploy Beget Games**.
+
+Для сборок на `https://webrtc.wp-experiment.ru` российские пулы списка комнат уже принимают этот origin.
+
 ## Проверка
 
 ```bash
 npm test
 npm run lint
 ```
+
+Локально каталог игр:
+
+```bash
+php -S 127.0.0.1:8788 -t php php/router.php
+```
+
+Откройте `http://127.0.0.1:8788/games`.
+

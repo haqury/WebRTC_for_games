@@ -3,5 +3,17 @@ RewriteEngine On
 RewriteRule ^data/ - [F,L]
 RewriteRule ^src/ - [F,L]
 
+# Catalog page
+RewriteRule ^games/?$ games.php [L]
+
+# Existing files and folders under /games stay static
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^games/ - [L]
+
+# Missing /games/<slug> -> catalog 404 handled by games.php?missing=
+RewriteRule ^games/([a-z0-9][a-z0-9_-]{0,63})/?$ games.php?missing=$1 [L,QSA]
+
+# Everything else that is not a real file goes to the directory API
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.php [L]

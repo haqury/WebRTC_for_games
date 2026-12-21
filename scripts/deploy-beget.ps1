@@ -22,10 +22,17 @@ if (-not $hostName -or -not $user -or -not $remote) {
 $php = Join-Path $root 'php'
 $target = "${user}@${hostName}:$remote"
 
-ssh -p $port "${user}@${hostName}" "mkdir -p '$remote/src' '$remote/data'"
-scp -P $port (Join-Path $php 'index.php') (Join-Path $php '.htaccess') (Join-Path $php 'router.php') "${target}/"
+ssh -p $port "${user}@${hostName}" "mkdir -p '$remote/src' '$remote/data' '$remote/games'"
+scp -P $port `
+  (Join-Path $php 'index.php') `
+  (Join-Path $php '.htaccess') `
+  (Join-Path $php 'router.php') `
+  (Join-Path $php 'games.php') `
+  "${target}/"
 scp -P $port -r (Join-Path $php 'src/.') "${target}/src/"
 scp -P $port (Join-Path $php 'data/.htaccess') (Join-Path $php 'data/.gitkeep') "${target}/data/"
-ssh -p $port "${user}@${hostName}" "chmod 755 '$remote/data'"
+scp -P $port (Join-Path $php 'games/.htaccess') (Join-Path $php 'games/README.md') "${target}/games/"
+ssh -p $port "${user}@${hostName}" "chmod 755 '$remote/data' '$remote/games'"
 
-Write-Output "Uploaded PHP service to $remote"
+Write-Output "Uploaded directory service to $remote"
+Write-Output "Game builds were not uploaded. Use scripts/deploy-beget-games.ps1 or the Deploy Beget Games action."

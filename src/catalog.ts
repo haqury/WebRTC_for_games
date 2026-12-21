@@ -58,7 +58,7 @@ export function defaultCatalog(): AppRecord[] {
     }),
     pool({
       appId: 'alchemist-boom-boom-ru',
-      origins: extraOrigins('WEBRTC_ORIGINS_ALCHEMIST_RU'),
+      origins: ['https://webrtc.wp-experiment.ru', ...extraOrigins('WEBRTC_ORIGINS_ALCHEMIST_RU')],
       originHostSuffixes: RU_ORIGIN_HOST_SUFFIXES,
       roomLimit: ALCHEMIST_ROOM_LIMIT,
       guestLimit: ALCHEMIST_GUEST_LIMIT,
@@ -74,7 +74,7 @@ export function defaultCatalog(): AppRecord[] {
     }),
     pool({
       appId: 'magic-something-other-ru',
-      origins: extraOrigins('WEBRTC_ORIGINS_MAGIC_RU'),
+      origins: ['https://webrtc.wp-experiment.ru', ...extraOrigins('WEBRTC_ORIGINS_MAGIC_RU')],
       originHostSuffixes: RU_ORIGIN_HOST_SUFFIXES,
       roomLimit: MAGIC_ROOM_LIMIT,
       guestLimit: MAGIC_GUEST_LIMIT,

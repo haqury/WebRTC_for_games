@@ -45,7 +45,10 @@ function catalog(): array
         ],
         'alchemist-boom-boom-ru' => [
             'appId' => 'alchemist-boom-boom-ru',
-            'origins' => extra_origins('WEBRTC_ORIGINS_ALCHEMIST_RU'),
+            'origins' => array_merge(
+                ['https://webrtc.wp-experiment.ru'],
+                extra_origins('WEBRTC_ORIGINS_ALCHEMIST_RU')
+            ),
             'originHostSuffixes' => ru_origin_host_suffixes(),
             'roomLimit' => 64,
             'relayEnabled' => true,
@@ -59,7 +62,10 @@ function catalog(): array
         ],
         'magic-something-other-ru' => [
             'appId' => 'magic-something-other-ru',
-            'origins' => extra_origins('WEBRTC_ORIGINS_MAGIC_RU'),
+            'origins' => array_merge(
+                ['https://webrtc.wp-experiment.ru'],
+                extra_origins('WEBRTC_ORIGINS_MAGIC_RU')
+            ),
             'originHostSuffixes' => ru_origin_host_suffixes(),
             'roomLimit' => 200,
             'relayEnabled' => true,
