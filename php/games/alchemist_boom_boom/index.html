@@ -90,11 +90,11 @@
         50% { transform: scale(1.04); box-shadow: 0 0 38px rgba(245, 158, 11, 0.4); }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-DFSiik2A.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/react-vendor-4aqzv4NF.js">
-    <link rel="modulepreload" crossorigin href="./assets/pixi-BWxZUqGu.js">
+    <script type="module" crossorigin src="./assets/index-CQ6U39nO.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/react-vendor-BK57INsx.js">
+    <link rel="modulepreload" crossorigin href="./assets/pixi-0OL7g6Wj.js">
     <link rel="modulepreload" crossorigin href="./assets/rapier-CIIpW-k8.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-BKmmI8zC.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-BcrwnAvT.css">
   </head>
   <body class="bg-[#070a16] text-slate-100 antialiased selection:bg-amber-400/30">
     <div id="root">
@@ -124,10 +124,14 @@
               de: 'Arena wird geladen...',
               tr: 'Arena yükleniyor...'
             };
+            var vkLangMap = { '0': 'ru', '3': 'en', '4': 'es', '6': 'de', '12': 'pt', '16': 'fr', '73': 'pt', '82': 'tr' };
             var params = new URLSearchParams(location.search);
             var raw = '';
             try { raw = localStorage.getItem('game_lang') || ''; } catch (e) {}
-            if (!raw) raw = params.get('lang') || params.get('vk_language') || navigator.language || 'en';
+            if (!raw) {
+              var vkRaw = (params.get('vk_language') || '').trim();
+              raw = params.get('lang') || vkLangMap[vkRaw] || vkRaw || navigator.language || 'en';
+            }
             var code = String(raw).trim().slice(0, 2).toLowerCase();
             if (map[code]) el.textContent = map[code];
           } catch (e) {}
